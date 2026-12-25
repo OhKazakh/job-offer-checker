@@ -118,8 +118,6 @@ export function App() {
     korean: tried && !korean ? t.errorKorean : undefined,
     ad: tried && !ad.trim() ? t.errorAd : undefined,
   }
-  const invalid = (id: keyof typeof errors) =>
-    errors[id] ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {}
 
   return (
     <TextContext value={t}>
@@ -137,13 +135,15 @@ export function App() {
       <form onSubmit={submit} noValidate>
         <h2>{t.you}</h2>
         <Field id="course" label={t.course} error={errors.course}>
-          <select id="course" value={course} onChange={(e) => setCourse(e.target.value as Course | '')} {...invalid('course')}>
+          <select id="course" value={course} onChange={(e) => setCourse(e.target.value as Course | '')} 
+            aria-invalid={Boolean(errors.course)} aria-describedby={errors.course && 'course-error'}>
             <option value="">{t.choose}</option>
             {Object.entries(t.courses).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
           </select>
         </Field>
         <Field id="korean" label={t.korean} note={t.koreanNote} error={errors.korean}>
-          <select id="korean" value={korean} onChange={(e) => setKorean(e.target.value)} {...invalid('korean')}>
+          <select id="korean" value={korean} onChange={(e) => setKorean(e.target.value)}
+            aria-invalid={Boolean(errors.korean)} aria-describedby={errors.korean ? 'korean-note korean-error' : 'korean-note'}>
             <option value="">{t.choose}</option>
             {t.koreanLevels.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
           </select>

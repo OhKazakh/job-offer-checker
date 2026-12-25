@@ -63,3 +63,4 @@ button.plain { color: var(--ink); background: #fff; }
 .means li + li { margin-top: .375rem; }
 footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (forced-colors: active) { .languages [aria-pressed='true'] { border-width: 4px; } }
