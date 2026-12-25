@@ -44,8 +44,8 @@ function readWage(text: string): [number, string] | null {
     let won = Number(m[2].replace(/,/g, ''))
     if (m[3]) won = won * 10000 + Number(m[4] ?? 0) * (m[5] ? 1000 : 1)
     won = Math.round(won)
-    // Outside this range it is not an hourly wage, or a screenshot lost a digit ("11,000" read as "1,000").
-    return won >= 5000 && won <= 100000 ? [{ won, text: m[0].trim(), minimum: Boolean(m[1]) }] : []
+    // Outside this range it is not an hourly wage, or a screenshot misread it ("11,000" as "1,000", "9,500" as "92500").
+    return won >= 5000 && won <= 50000 ? [{ won, text: m[0].trim(), minimum: Boolean(m[1]) }] : []
   })
   const offered = wages.filter((w) => !w.minimum)
   // When the ad gives several rates, the lowest is the one the student can count on.

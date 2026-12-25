@@ -14,7 +14,9 @@ describe('text read from a screenshot', () => {
   it.each(['시급 12,500원', '일 7.5시간 근무', '010.1234.5678', '10:00 ~ 14:00', '월 2 100,000원'])('leaves %j alone', (text) =>
     expect(tidy(text)).toBe(text))
 
-  it('asks for the wage when 11,000 lost a digit', () => {
-    expect(readAd('시급 1,000원').wage).toBeNull()
-  })
+  it.each([
+    ['11,000 lost a digit', '시급 1,000원'],
+    ['the comma in 12,500 became a digit', '시급 122500원'],
+    ['the comma in 9,500 became a digit', '시급 92500원'],
+  ])('asks for the wage when %s', (_, text) => expect(readAd(text).wage).toBeNull())
 })
