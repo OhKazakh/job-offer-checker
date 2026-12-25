@@ -26,11 +26,12 @@ Vite, React and TypeScript. Static site, no server, so it is free to host and th
 |---|---|---|
 | Weekly hours by course, year and Korean level | [Study in Korea](https://cdn.studyinkorea.go.kr/mn/life/residenceAndStayInfo.do?tab=part-time-job) (government) | Read |
 | Permit needed before starting | [Easy Law](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getLifeLawDetail.do?csmfldSeq=2853&csmfldClsfSeq=2&itrfldNo=3&itritmNo=6&itrrlNo=1) (government) | Read |
-| Minimum wage 10,320 won in 2026, 10,700 won from Jan 1, 2027 | [Labor ministry](https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19744) | Seen in search results, open on Dec 26 |
-| Banned job types | [HiKorea manual, Dec 4, 2026](https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1) | Only guides read so far, check on Dec 26 |
-| Weekly holiday pay at 15+ hours | Labor Standards Act | Only secondary sources so far, check on Dec 26 |
+| Minimum wage 10,320 won in 2026, 10,700 won from Jan 1, 2027 | [Labor ministry](https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19744) | Read |
+| Banned job types | [HiKorea manual, Dec 4, 2026](https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1) | Read |
+| Weekly holiday pay at 15+ hours | [Labor Standards Act, Articles 18 and 55](https://www.law.go.kr/법령/근로기준법/제18조) | Read |
+| Lower training pay | [Minimum Wage Act, Article 5](https://www.law.go.kr/법령/최저임금법/제5조) | Read |
 
-Weekday limits from Study in Korea. "Bonus" means an accredited university, strong grades or strong Korean.
+Weekday limits from Study in Korea. "Bonus" means an accredited university, an A average last semester, or TOPIK 5 / KIIP level 5 (HiKorea manual).
 
 | Course | Korean level needed | Not met | Met | Met + bonus | Weekends and vacation if met |
 |---|---|---|---|---|---|
@@ -43,6 +44,8 @@ Weekday limits from Study in Korea. "Bonus" means an accredited university, stro
 If a rule cannot be confirmed in an official source, the app says "ask 1345" (the immigration hotline).
 
 ## Day by day
+Done early on Dec 25: rule checks, repo, rules, ad reader and phone screen. The reader still needs the 20 real ads.
+
 | Date | Work | Done when |
 |---|---|---|
 | Fri Dec 25 | You: join Discord, set division and country on Devpost | Both saved |

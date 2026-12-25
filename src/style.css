@@ -40,7 +40,7 @@ textarea { display: block; resize: vertical; }
 button { min-height: 3rem; padding: 0 1.25rem; font: inherit; font-weight: 600; color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: 6px; cursor: pointer; }
 button.plain { color: var(--ink); background: #fff; }
 .icon { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
-.overall { display: flex; gap: .625rem; align-items: center; padding: 1rem; margin-bottom: 0; color: #fff; border-radius: 6px 6px 0 0; }
+.overall { scroll-margin-top: 1rem; display: flex; gap: .625rem; align-items: center; padding: 1rem; margin-bottom: 0; color: #fff; border-radius: 6px 6px 0 0; }
 .overall.ok { background: var(--ok); }
 .overall.no { background: var(--no); }
 .overall.ask { background: var(--ask); }

@@ -79,7 +79,9 @@ export function App() {
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    if (reading) heading.current?.focus()
+    if (!reading) return
+    heading.current?.focus({ preventScroll: true })
+    heading.current?.scrollIntoView()
   }, [reading])
 
   const changeAd = (text: string) => {
@@ -124,7 +126,7 @@ export function App() {
             {Object.entries(t.courses).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
           </select>
         </Field>
-        <Field id="korean" label={t.korean} error={errors.korean}>
+        <Field id="korean" label={t.korean} note={t.koreanNote} error={errors.korean}>
           <select id="korean" value={korean} onChange={(e) => setKorean(e.target.value)} {...invalid('korean')}>
             <option value="">{t.choose}</option>
             {t.koreanLevels.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}

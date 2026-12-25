@@ -19,6 +19,9 @@ describe('weekday limit, from the December 2026 manual', () => {
     expect(weekdayLimit({ ...student, course, korean })).toBe(met)
     expect(weekdayLimit({ ...student, course, korean, bonus: true })).toBe(bonus)
   })
+  it('gives the bonus for Korean level 5 on its own', () => {
+    expect(weekdayLimit({ ...student, korean: 5 })).toBe(30)
+  })
   it('gives no bonus when the language level is not met', () => {
     expect(weekdayLimit({ ...student, korean: 0, bonus: true })).toBe(10)
   })
@@ -85,6 +88,10 @@ describe('pay', () => {
     const o: Offer = { ...offer, weekdayHours: 15, holidayPay: 'included' }
     expect(checkPay({ ...o, wage: 12839 }).key).toBe('payHolidayLow')
     expect(checkPay({ ...o, wage: 12840 }).status).toBe('ok')
+  })
+  it('uses the 2027 wage for holiday pay when a job starts just before the raise', () => {
+    const o: Offer = { ...offer, weekdayHours: 20, holidayPay: 'included', wage: 12500, startDate: '2026-12-26' }
+    expect(checkPay(o)).toMatchObject({ status: 'no', key: 'payHolidayLow', vars: { needed: 12840 } })
   })
   it('counts weekend hours towards the 15-hour line', () => {
     expect(checkPay({ ...offer, weekdayHours: 8, weekendHours: 7, holidayPay: 'none' }).key).toBe('payHolidayMissing')

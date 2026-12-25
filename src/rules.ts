@@ -53,7 +53,7 @@ const meetsLevel = (s: Student) =>
 export function weekdayLimit(s: Student): number {
   const row = LIMITS[s.course]
   if (!meetsLevel(s)) return row.low
-  return s.bonus ? row.bonus : row.met
+  return s.bonus || s.korean >= 5 ? row.bonus : row.met
 }
 
 export function checkJob(s: Student, o: Offer): Verdict {
@@ -95,12 +95,14 @@ export function checkHours(s: Student, o: Offer): Verdict {
 }
 
 export function checkPay(o: Offer): Verdict {
-  const min = minimumWage(o.startDate)
+  let min = minimumWage(o.startDate)
   const { wage } = o
   if (wage === null) return verdict('ask', 'payMissing', ['minimumWage'], { min })
   if (wage < min) return verdict('no', 'payLow', ['minimumWage'], { wage, min })
   if (o.probation) return verdict('ask', 'payProbation', ['wageLaw', 'minimumWage'], { wage, min })
   if (wage < WAGE_2027) return verdict('no', 'payMustRise', ['minimumWage'], { wage, min: WAGE_2027 })
+  // A job that starts in late 2026 runs into 2027, so the higher wage decides from here.
+  min = WAGE_2027
 
   if (o.weekdayHours === null || o.weekendHours === null) {
     return verdict('ask', 'payHoursMissing', ['minimumWage', 'hoursLaw'], { wage, min })
