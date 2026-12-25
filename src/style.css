@@ -39,6 +39,9 @@ textarea { display: block; resize: vertical; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
 button { min-height: 3rem; padding: 0 1.25rem; font: inherit; font-weight: 600; color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: 6px; cursor: pointer; }
 button.plain { color: var(--ink); background: #fff; }
+.languages { display: flex; gap: .5rem; margin-bottom: 1.25rem; }
+.languages button { min-height: 2.75rem; padding: 0 1rem; }
+.languages [aria-pressed='true'] { color: #fff; background: var(--ink); }
 .icon { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .overall { scroll-margin-top: 1rem; display: flex; gap: .625rem; align-items: center; padding: 1rem; margin-bottom: 0; color: #fff; border-radius: 6px 6px 0 0; }
 .overall.ok { background: var(--ok); }

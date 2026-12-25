@@ -13,10 +13,10 @@ How it works: rules in the browser read the ad, then the student sees and can co
 
 ## Two small extras
 1. A ready Korean message asking the employer about whatever is missing or wrong.
-2. English, Russian and Kazakh.
+2. English and Russian.
 
 ## Left out
-Accounts, database, job listings, reading screenshots, AI chat, permit filing, contract review, tax, night and overtime pay, other visas, GradBuddy.
+Kazakh, accounts, database, job listings, reading screenshots, AI chat, permit filing, contract review, tax, night and overtime pay, other visas, GradBuddy.
 
 ## Build
 Vite, React and TypeScript. Static site, no server, so it is free to host and the pasted ad never leaves the phone. Vitest for the rules.
@@ -44,7 +44,7 @@ Weekday limits from Study in Korea. "Bonus" means an accredited university, an A
 If a rule cannot be confirmed in an official source, the app says "ask 1345" (the immigration hotline).
 
 ## Day by day
-Done early on Dec 25: rule checks, repo, rules, ad reader, phone screen and the Korean message (its wording still needs a Korean speaker to read it).
+Done early on Dec 25: rule checks, repo, rules, ad reader, phone screen, Russian and the Korean message (its wording still needs a Korean speaker to read it).
 
 Ad reader on 20 real ads (10 from KOWORK, 10 from Work24; the correct readings were written before the first run):
 
@@ -68,7 +68,7 @@ The other two job types are left for the student to choose. Two shop ads (phones
 | Fri Jan 1 | Phone screen: paste, correct, answer | Works from start to finish |
 | Sat Jan 2 | Put it online, sample ad, empty and error states | Opens on your phone with no login |
 | Sun Jan 3 | Korean message to the employer | You have read and corrected the Korean |
-| Mon Jan 4 | Russian and Kazakh | You have read both |
+| Mon Jan 4 | Russian | You have read it |
 | Tue Jan 5 | Accessibility and speed | Keyboard and screen reader work, Lighthouse 90+ on mobile |
 | Wed Jan 6 | Student tests 1 and 2 | Notes written the same day |
 | Thu Jan 7 | Fix the biggest problem found | Before and after recorded |

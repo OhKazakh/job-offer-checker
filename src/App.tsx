@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, use, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { employerMessage, fill } from './message'
 import { readAd, type Reading } from './readAd'
 import { checkHours, checkJob, checkPay, type Course, type HolidayPay, type Job, type Offer, type Status, type Student, type Verdict } from './rules'
-import { en as t, PERMIT_URL, SAMPLE_AD, SOURCES } from './text'
+import { ru } from './ru'
+import { en, PERMIT_URL, pickLanguage, SAMPLE_AD, SOURCES, type Language } from './text'
+
+const texts = { en, ru }
+const TextContext = createContext(en)
 
 const todayInSeoul = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 
@@ -13,6 +17,7 @@ const Icon = ({ status }: { status: Status }) => (
 )
 
 function Card({ title, verdict }: { title: string; verdict: Verdict }) {
+  const t = use(TextContext)
   return (
     <li className={`card ${verdict.status}`}>
       <h3>
@@ -23,7 +28,7 @@ function Card({ title, verdict }: { title: string; verdict: Verdict }) {
       <p className="source">
         {t.sources}{' '}
         {verdict.sources.map((s, i) => (
-          <span key={s}>{i > 0 && ', '}<a href={SOURCES[s].url} target="_blank" rel="noreferrer">{SOURCES[s].name}</a></span>
+          <span key={s}>{i > 0 && ', '}<a href={SOURCES[s]} target="_blank" rel="noreferrer">{t.sourceNames[s]}</a></span>
         ))}
       </p>
     </li>
@@ -65,6 +70,8 @@ function Num({ id, value, max, onChange }: { id: string; value: number | null; m
 }
 
 export function App() {
+  const [language, setLanguage] = useState<Language>(() => pickLanguage(navigator.languages))
+  const t = texts[language]
   const [course, setCourse] = useState<Course | ''>('')
   const [korean, setKorean] = useState('')
   const [englishTrack, setEnglishTrack] = useState(false)
@@ -75,6 +82,11 @@ export function App() {
   const [reading, setReading] = useState<Reading | null>(null)
   const [offer, setOffer] = useState<Offer | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.title = t.pageTitle
+  }, [language, t])
 
   useEffect(() => {
     if (!reading) return
@@ -110,8 +122,14 @@ export function App() {
     errors[id] ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {}
 
   return (
+    <TextContext value={t}>
     <main>
       <header>
+        <div className="languages" role="group" aria-label={t.language}>
+          {([['en', 'English'], ['ru', 'Русский']] as const).map(([code, name]) => (
+            <button key={code} type="button" className="plain" lang={code} aria-pressed={language === code} onClick={() => setLanguage(code)}>{name}</button>
+          ))}
+        </div>
         <h1>{t.title}</h1>
         <p>{t.intro}</p>
       </header>
@@ -154,10 +172,12 @@ export function App() {
       )}
       <footer>{t.footer}</footer>
     </main>
+    </TextContext>
   )
 }
 
 function Message({ student, verdicts }: { student: Student; verdicts: Record<'job' | 'hours' | 'pay', Verdict> }) {
+  const t = use(TextContext)
   const message = employerMessage(student, verdicts)
   const [copy, setCopy] = useState<{ text: string; ok: boolean } | null>(null)
   const copying = async (text: string) => {
@@ -198,6 +218,7 @@ function Results({ heading, reading, offer, setOffer, student }: {
   setOffer: (o: Offer) => void
   student: Student
 }) {
+  const t = use(TextContext)
   const verdicts = { job: checkJob(student, offer), hours: checkHours(student, offer), pay: checkPay(offer) }
   const all = Object.values(verdicts).map((v) => v.status)
   const overall: Status = all.includes('no') ? 'no' : all.includes('ask') ? 'ask' : 'ok'

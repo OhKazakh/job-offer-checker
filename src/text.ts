@@ -7,26 +7,24 @@ export const SAMPLE_AD = `[치킨집 홀서빙 알바 모집]
 시급: 11,000원 (주휴수당 포함)
 식사 제공, 초보 가능`
 
-export const SOURCES: Record<Source, { url: string; name: string }> = {
-  manual: {
-    name: 'HiKorea stay manual, 4 Dec 2026',
-    url: 'https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1',
-  },
-  studyInKorea: {
-    name: 'Study in Korea, part-time work',
-    url: 'https://cdn.studyinkorea.go.kr/mn/life/residenceAndStayInfo.do?tab=part-time-job',
-  },
-  minimumWage: {
-    name: 'Labor ministry, 2027 minimum wage',
-    url: 'https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19744',
-  },
-  wageLaw: { name: 'Minimum Wage Act, Article 5', url: 'https://www.law.go.kr/법령/최저임금법/제5조' },
-  hoursLaw: { name: 'Labor Standards Act, Articles 18 and 55', url: 'https://www.law.go.kr/법령/근로기준법/제18조' },
+export const SOURCES: Record<Source, string> = {
+  manual: 'https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1',
+  studyInKorea: 'https://cdn.studyinkorea.go.kr/mn/life/residenceAndStayInfo.do?tab=part-time-job',
+  minimumWage: 'https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19744',
+  wageLaw: 'https://www.law.go.kr/법령/최저임금법/제5조',
+  hoursLaw: 'https://www.law.go.kr/법령/근로기준법/제18조',
 }
 export const PERMIT_URL =
   'https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getLifeLawDetail.do?csmfldSeq=2853&csmfldClsfSeq=2&itrfldNo=3&itritmNo=6&itrrlNo=1'
 
+export type Language = 'en' | 'ru'
+/** The first language the browser asks for that we have, else English. */
+export const pickLanguage = (preferred: readonly string[]): Language =>
+  preferred.map((l) => l.slice(0, 2)).find((l) => l === 'ru' || l === 'en') === 'ru' ? 'ru' : 'en'
+
 export const en = {
+  pageTitle: 'Job Offer Checker for students in Korea',
+  language: 'Language',
   title: 'Is this job OK for my student visa?',
   intro: 'Paste a Korean part-time job ad. See if the job, hours and pay follow the rules for D-2 and D-4 students.',
   you: 'About you',
@@ -94,6 +92,13 @@ export const en = {
   probation: 'Lower pay during training (수습)',
   startDate: 'First day of work',
   sources: 'Source:',
+  sourceNames: {
+    manual: 'HiKorea stay manual, 4 Dec 2026',
+    studyInKorea: 'Study in Korea, part-time work',
+    minimumWage: 'Labor ministry, 2027 minimum wage',
+    wageLaw: 'Minimum Wage Act, Article 5',
+    hoursLaw: 'Labor Standards Act, Articles 18 and 55',
+  } satisfies Record<Source, string>,
   footer: 'This is a guide, not legal advice. Rules can differ for regional pilot visas and thesis-stage students. To be sure, call 1345, the immigration helpline.',
 
   message: 'Message to the employer',
@@ -155,3 +160,4 @@ export const en = {
     payHolidayAsk: '₩{wage} meets the minimum wage. At {hours} hours a week you are also owed about ₩{holiday} holiday pay for each full week. The ad does not mention it, so ask.',
   } as Record<string, string>,
 }
+export type Text = typeof en
