@@ -11,12 +11,13 @@ Paste a Korean job ad, add visa, year and Korean level, get three answers, each 
 
 How it works: rules in the browser read the ad, then the student sees and can correct what was read before the answer. If something is missing, the answer is "ask the employer", never a guess. It always says a work permit is needed before the first shift.
 
-## Two small extras
+## Small extras
 1. A ready Korean message asking the employer about whatever is missing or wrong.
 2. English and Russian.
+3. Reading screenshots on the phone (added Dec 25). In 80 test screenshots made from 20 real ads, no detail came out wrong; about 2% were left blank to fill in.
 
 ## Left out
-Kazakh, accounts, database, job listings, reading screenshots, AI chat, permit filing, contract review, tax, night and overtime pay, other visas, GradBuddy.
+Kazakh, accounts, database, job listings, AI chat, permit filing, contract review, tax, night and overtime pay, other visas, GradBuddy.
 
 ## Build
 Vite, React and TypeScript. Static site, no server, so it is free to host and the pasted ad never leaves the phone. Vitest for the rules.

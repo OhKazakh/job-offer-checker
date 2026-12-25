@@ -3,6 +3,7 @@ import { employerMessage, fill } from './message'
 import { readAd, type Reading } from './readAd'
 import { checkHours, checkJob, checkPay, type Course, type HolidayPay, type Job, type Offer, type Status, type Student, type Verdict } from './rules'
 import { ru } from './ru'
+import { readScreenshots } from './screenshot'
 import { en, PERMIT_URL, pickLanguage, SAMPLE_AD, SOURCES, type Language } from './text'
 
 const texts = { en, ru }
@@ -81,6 +82,9 @@ export function App() {
   const [tried, setTried] = useState(false)
   const [reading, setReading] = useState<Reading | null>(null)
   const [offer, setOffer] = useState<Offer | null>(null)
+  const [shot, setShot] = useState<number | 'done' | 'empty' | 'failed' | null>(null)
+  const latestShot = useRef(0)
+  const picker = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -94,14 +98,37 @@ export function App() {
     heading.current?.scrollIntoView()
   }, [reading])
 
+  // Typing, checking or picking again drops a screenshot that is still being read.
+  const dropShot = () => {
+    setShot(null)
+    return ++latestShot.current
+  }
+
   const changeAd = (text: string) => {
+    dropShot()
     setAd(text)
     setReading(null)
     setOffer(null)
   }
 
+  const readShot = async (images: File[]) => {
+    if (!images.length) return
+    const id = dropShot()
+    const current = () => id === latestShot.current
+    setShot(0)
+    try {
+      const text = await readScreenshots(images, (share) => current() && setShot(share))
+      if (!current()) return
+      if (text) changeAd(text)
+      setShot(text ? 'done' : 'empty')
+    } catch {
+      if (current()) setShot('failed')
+    }
+  }
+
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (typeof shot === 'number') dropShot()
     setTried(true)
     const missing = !course ? 'course' : !korean ? 'korean' : !ad.trim() ? 'ad' : null
     if (missing) return document.getElementById(missing)?.focus()
@@ -158,6 +185,18 @@ export function App() {
         <textarea id="ad" lang="ko" rows={6} value={ad} onChange={(e) => changeAd(e.target.value)}
           aria-invalid={Boolean(errors.ad)} aria-describedby={errors.ad ? 'ad-hint ad-error' : 'ad-hint'} />
         {errors.ad && <p className="error" id="ad-error">{errors.ad}</p>}
+        <div className="actions">
+          <button type="button" className="plain" aria-describedby="shot-note" onClick={() => picker.current?.click()}>{t.shot}</button>
+          <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => {
+            readShot([...e.target.files ?? []])
+            e.target.value = ''
+          }} />
+        </div>
+        <p className="note" id="shot-note">{t.shotNote}</p>
+        <p className={shot === 'failed' || shot === 'empty' ? 'error' : 'shot'} role="status">
+          {typeof shot === 'number' ? t.shotStatus.reading : shot && t.shotStatus[shot]}
+        </p>
+        {typeof shot === 'number' && <progress value={shot} aria-label={t.shotStatus.reading} />}
         <div className="actions">
           <button type="submit">{t.check}</button>
           <button type="button" className="plain" onClick={() => changeAd(SAMPLE_AD)}>{t.sample}</button>
