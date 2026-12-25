@@ -220,3 +220,9 @@ export function readAd(ad: string): Reading {
     found,
   }
 }
+
+/** Job apps share a title and a link, so a link with only a few Korean words around it is not an ad. */
+export const isOnlyLink = (ad: string) => {
+  const text = ad.replace(/(?:https?:\/\/|www\.)\S+/gi, '')
+  return text !== ad && (text.match(/[가-힣]/g) ?? []).length < 20
+}

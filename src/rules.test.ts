@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkHours, checkJob, checkPay, weekdayLimit, type Offer, type Student } from './rules'
+import { checkHours, checkJob, checkPay, monthlyPay, weekdayLimit, type Offer, type Student } from './rules'
 
 const student: Student = { course: 'bachelor12', korean: 3, englishTrack: false, bonus: false, sixMonths: true }
 const offer: Offer = {
@@ -117,11 +117,30 @@ describe('messages', () => {
   it('has text for every verdict the rules can return', async () => {
     const { en } = await import('./text')
     const source = (await import('./rules.ts?raw')).default
-    const keys = [...source.matchAll(/'((?:job|hours|pay)[A-Z]\w+)'/g)].map((m) => m[1]).filter((k) => k !== 'hoursLaw')
+    const keys = [...source.matchAll(/'((?:job|hours|pay)[A-Z]\w+)'/g)].map((m) => m[1]).filter((k) => k !== 'hoursLaw' && k !== 'jobScams')
     expect(keys.length).toBeGreaterThan(20)
     expect(keys.filter((k) => !en.verdicts[k])).toEqual([])
     for (const job of ['delivery', 'construction', 'nightlife', 'sales', 'tutoring', 'teaching', 'warehouse']) {
       expect(en.verdicts[`job_${job}`]).toBeTruthy()
     }
+  })
+})
+
+describe('monthly pay', () => {
+  it('compares the ad with the legal minimum for the same hours', () => {
+    // 25 h + 5 h holiday pay, 365 / 12 / 7 weeks a month
+    expect(monthlyPay({ ...offer, weekdayHours: 25, wage: 11000, holidayPay: 'included' })).toEqual({ offered: 1195000, legal: 1395000 })
+  })
+  it('adds holiday pay only when the ad pays it on top', () => {
+    expect(monthlyPay({ ...offer, weekdayHours: 25, wage: 11000, holidayPay: 'separate' })?.offered).toBe(1434000)
+    expect(monthlyPay({ ...offer, weekdayHours: 25, wage: 11000, holidayPay: null })?.offered).toBe(1195000)
+  })
+  it('has no holiday pay under 15 hours', () => {
+    expect(monthlyPay({ ...offer, weekdayHours: 10, wage: 11000 })).toEqual({ offered: 478000, legal: 465000 })
+  })
+  it('gives nothing when the pay or the hours are missing', () => {
+    expect(monthlyPay({ ...offer, wage: null })).toBeNull()
+    expect(monthlyPay({ ...offer, weekendHours: null })).toBeNull()
+    expect(monthlyPay({ ...offer, weekdayHours: 0 })).toBeNull()
   })
 })

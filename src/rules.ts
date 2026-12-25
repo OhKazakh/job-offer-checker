@@ -27,7 +27,7 @@ export type Offer = {
 }
 
 export type Status = 'ok' | 'no' | 'ask'
-export type Source = 'manual' | 'studyInKorea' | 'minimumWage' | 'wageLaw' | 'hoursLaw'
+export type Source = 'manual' | 'studyInKorea' | 'minimumWage' | 'wageLaw' | 'hoursLaw' | 'jobScams' | 'fraudAccounts'
 export type Verdict = { status: Status; key: string; vars: Record<string, number>; sources: Source[] }
 
 // HiKorea stay manual, 4 December 2026 edition. Language course row: Study in Korea.
@@ -94,6 +94,9 @@ export function checkHours(s: Student, o: Offer): Verdict {
   return verdict('ok', freeWeekends ? 'hoursOkWeekday' : 'hoursOk', sources, vars)
 }
 
+/** One paid day off a week from 15 hours, in proportion to a 40-hour week and at most 8 hours. */
+const paidHolidayHours = (hours: number) => (hours < 15 ? 0 : Math.min(hours, 40) / 5)
+
 export function checkPay(o: Offer): Verdict {
   let min = minimumWage(o.startDate)
   const { wage } = o
@@ -110,8 +113,7 @@ export function checkPay(o: Offer): Verdict {
   const hours = o.weekdayHours + o.weekendHours
   if (hours < 15) return verdict('ok', 'payOkShort', ['minimumWage', 'hoursLaw'], { wage, min })
 
-  // One paid day off a week, in proportion to a 40-hour week and at most 8 hours.
-  const holidayHours = Math.min(hours, 40) / 5
+  const holidayHours = paidHolidayHours(hours)
   const holiday = Math.round(holidayHours * wage)
   const needed = Math.ceil((min * (hours + holidayHours)) / hours)
   const vars = { wage, min, hours, holiday, needed }
@@ -126,4 +128,13 @@ export function checkPay(o: Offer): Verdict {
     default:
       return verdict('ask', 'payHolidayAsk', sources, vars)
   }
+}
+
+/** Estimates before tax, to the nearest ₩1,000. "offered" counts holiday pay only when the ad pays it on top. */
+export function monthlyPay(o: Offer): { offered: number; legal: number } | null {
+  const hours = (o.weekdayHours ?? 0) + (o.weekendHours ?? 0)
+  if (!o.wage || !hours || o.weekdayHours === null || o.weekendHours === null) return null
+  const month = (weekly: number) => Math.round((weekly * 365) / 12 / 7 / 1000) * 1000
+  const withHoliday = hours + paidHolidayHours(hours)
+  return { offered: month(o.wage * (o.holidayPay === 'separate' ? withHoliday : hours)), legal: month(WAGE_2027 * withHoliday) }
 }

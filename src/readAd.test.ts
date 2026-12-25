@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readAd } from './readAd'
+import { isOnlyLink, readAd } from './readAd'
 
 describe('readAd', () => {
   it('reads a full ad', () => {
@@ -110,4 +110,11 @@ describe('readAd', () => {
       expect(readAd(text).found).toEqual({})
     }
   })
+})
+
+describe('a pasted link', () => {
+  it.each(['https://www.albamon.com/jobs/detail/123', 'www.daangn.com/kr/jobs/abc', '[당근알바] 카페 알바 https://www.daangn.com/kr/jobs/abc'])('%s', (ad) =>
+    expect(isOnlyLink(ad)).toBe(true))
+  it.each(['', '카페 알바', '카페 홀서빙 모집합니다. 월~금 17:00~22:00, 시급 11,000원, 주휴수당 별도 지급 https://example.com'])('not a link: %s', (ad) =>
+    expect(isOnlyLink(ad)).toBe(false))
 })
