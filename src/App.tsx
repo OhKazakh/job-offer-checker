@@ -1,0 +1,221 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { readAd, type Reading } from './readAd'
+import { checkHours, checkJob, checkPay, type Course, type HolidayPay, type Job, type Offer, type Status, type Verdict } from './rules'
+import { en as t, PERMIT_URL, SAMPLE_AD, SOURCES } from './text'
+
+const todayInSeoul = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+
+const fill = (message: string, vars: Record<string, number>) =>
+  message.replace(/\{(\w+)\}/g, (_, name) => vars[name].toLocaleString('en-US'))
+
+const Icon = ({ status }: { status: Status }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="icon">
+    <path d={{ ok: 'M5 13l4 4L19 7', no: 'M6 6l12 12M18 6L6 18', ask: 'M12 5v9M12 18v1' }[status]} />
+  </svg>
+)
+
+function Card({ title, verdict }: { title: string; verdict: Verdict }) {
+  return (
+    <li className={`card ${verdict.status}`}>
+      <h3>
+        {title}
+        <span className="badge"><Icon status={verdict.status} />{t.status[verdict.status]}</span>
+      </h3>
+      <p>{fill(t.verdicts[verdict.key], verdict.vars)}</p>
+      <p className="source">
+        {t.sources}{' '}
+        {verdict.sources.map((s, i) => (
+          <span key={s}>{i > 0 && ', '}<a href={SOURCES[s].url} target="_blank" rel="noreferrer">{SOURCES[s].name}</a></span>
+        ))}
+      </p>
+    </li>
+  )
+}
+
+function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="check">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  )
+}
+
+function Field({ id, label, note, error, children }: {
+  id: string; label: string; note?: ReactNode; error?: string; children: ReactNode
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {note && <p className="note" id={`${id}-note`}>{note}</p>}
+      {error && <p className="error" id={`${id}-error`}>{error}</p>}
+    </div>
+  )
+}
+
+function Num({ id, value, max, onChange }: { id: string; value: number | null; max: number; onChange: (v: number | null) => void }) {
+  return (
+    <input
+      id={id} type="number" inputMode="decimal" min={0} max={max} step="any" value={value ?? ''} aria-describedby={`${id}-note`}
+      onChange={(e) => {
+        const n = e.target.valueAsNumber
+        onChange(n >= 0 && n <= max ? n : null)
+      }}
+    />
+  )
+}
+
+export function App() {
+  const [course, setCourse] = useState<Course | ''>('')
+  const [korean, setKorean] = useState('')
+  const [englishTrack, setEnglishTrack] = useState(false)
+  const [bonus, setBonus] = useState(false)
+  const [sixMonths, setSixMonths] = useState(false)
+  const [ad, setAd] = useState('')
+  const [tried, setTried] = useState(false)
+  const [reading, setReading] = useState<Reading | null>(null)
+  const [offer, setOffer] = useState<Offer | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    if (reading) heading.current?.focus()
+  }, [reading])
+
+  const changeAd = (text: string) => {
+    setAd(text)
+    setReading(null)
+    setOffer(null)
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    setTried(true)
+    const missing = !course ? 'course' : !korean ? 'korean' : !ad.trim() ? 'ad' : null
+    if (missing) return document.getElementById(missing)?.focus()
+    const r = readAd(ad)
+    setReading(r)
+    setOffer({
+      job: r.job, agency: r.agency, weekdayHours: r.weekdayHours, weekendHours: r.weekendHours,
+      wage: r.wage, holidayPay: r.holidayPay, probation: r.probation, startDate: todayInSeoul(),
+    })
+  }
+
+  const errors = {
+    course: tried && !course ? t.errorCourse : undefined,
+    korean: tried && !korean ? t.errorKorean : undefined,
+    ad: tried && !ad.trim() ? t.errorAd : undefined,
+  }
+  const invalid = (id: keyof typeof errors) =>
+    errors[id] ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {}
+
+  return (
+    <main>
+      <header>
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
+      </header>
+
+      <form onSubmit={submit} noValidate>
+        <h2>{t.you}</h2>
+        <Field id="course" label={t.course} error={errors.course}>
+          <select id="course" value={course} onChange={(e) => setCourse(e.target.value as Course | '')} {...invalid('course')}>
+            <option value="">{t.choose}</option>
+            {Object.entries(t.courses).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
+        </Field>
+        <Field id="korean" label={t.korean} error={errors.korean}>
+          <select id="korean" value={korean} onChange={(e) => setKorean(e.target.value)} {...invalid('korean')}>
+            <option value="">{t.choose}</option>
+            {t.koreanLevels.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+          </select>
+        </Field>
+        {course === 'language'
+          ? <Check label={t.sixMonths} checked={sixMonths} onChange={setSixMonths} />
+          : <Check label={t.englishTrack} checked={englishTrack} onChange={setEnglishTrack} />}
+        <Check label={t.bonus} checked={bonus} onChange={setBonus} />
+
+        <h2><label htmlFor="ad">{t.ad}</label></h2>
+        <p className="note" id="ad-hint">{t.adHint}</p>
+        <textarea id="ad" lang="ko" rows={6} value={ad} onChange={(e) => changeAd(e.target.value)}
+          aria-invalid={Boolean(errors.ad)} aria-describedby={errors.ad ? 'ad-hint ad-error' : 'ad-hint'} />
+        {errors.ad && <p className="error" id="ad-error">{errors.ad}</p>}
+        <div className="actions">
+          <button type="submit">{t.check}</button>
+          <button type="button" className="plain" onClick={() => changeAd(SAMPLE_AD)}>{t.sample}</button>
+        </div>
+      </form>
+
+      {reading && offer && course && korean && (
+        <Results
+          heading={heading} reading={reading} offer={offer} setOffer={setOffer}
+          verdicts={(() => {
+            const student = { course, korean: Number(korean), englishTrack, bonus, sixMonths }
+            return { job: checkJob(student, offer), hours: checkHours(student, offer), pay: checkPay(offer) }
+          })()}
+        />
+      )}
+      <footer>{t.footer}</footer>
+    </main>
+  )
+}
+
+function Results({ heading, reading, offer, setOffer, verdicts }: {
+  heading: React.RefObject<HTMLHeadingElement | null>
+  reading: Reading
+  offer: Offer
+  setOffer: (o: Offer) => void
+  verdicts: Record<'job' | 'hours' | 'pay', Verdict>
+}) {
+  const all = Object.values(verdicts).map((v) => v.status)
+  const overall: Status = all.includes('no') ? 'no' : all.includes('ask') ? 'ask' : 'ok'
+  const set = (change: Partial<Offer>) => setOffer({ ...offer, ...change })
+  const quote = (key: keyof Reading['found']) =>
+    reading.found[key] ? <>{t.from} <q lang="ko">{reading.found[key]}</q></> : t.notFound
+
+  return (
+    <>
+      <section aria-labelledby="overall">
+        <h2 id="overall" ref={heading} tabIndex={-1} className={`overall ${overall}`}>
+          <Icon status={overall} />{t.overall[overall]}
+        </h2>
+        <ul className="cards">
+          {(['job', 'hours', 'pay'] as const).map((k) => <Card key={k} title={t.cards[k]} verdict={verdicts[k]} />)}
+        </ul>
+        <p className="permit">{t.permit} <a href={PERMIT_URL} target="_blank" rel="noreferrer">{t.permitLink}</a></p>
+        <p className="hidden" role="status">{t.overall[overall]}</p>
+      </section>
+
+      <section aria-labelledby="read">
+        <h2 id="read">{t.read}</h2>
+        <p className="note">{Object.keys(reading.found).length ? t.readHint : t.nothingRead}</p>
+        <Field id="job" label={t.job} note={<>{quote('job')}{reading.jobOptions.length > 0 && <><br />{t.several}</>}</>}>
+          <select id="job" value={offer.job ?? ''} aria-describedby="job-note" onChange={(e) => set({ job: (e.target.value || null) as Job | null })}>
+            <option value="">{t.unknown}</option>
+            {Object.entries(t.jobs).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
+        </Field>
+        <Check label={t.agency} checked={offer.agency} onChange={(agency) => set({ agency })} />
+        <Field id="weekday" label={t.weekdayHours} note={<>{quote('hours')}{reading.daysUnknown && <><br />{t.daysUnknown}</>}</>}>
+          <Num id="weekday" value={offer.weekdayHours} max={120} onChange={(weekdayHours) => set({ weekdayHours })} />
+        </Field>
+        <Field id="weekend" label={t.weekendHours} note={quote('hours')}>
+          <Num id="weekend" value={offer.weekendHours} max={48} onChange={(weekendHours) => set({ weekendHours })} />
+        </Field>
+        <Field id="wage" label={t.wage} note={quote('wage')}>
+          <Num id="wage" value={offer.wage} max={1000000} onChange={(wage) => set({ wage })} />
+        </Field>
+        <Field id="holiday" label={t.holidayPay} note={quote('holidayPay')}>
+          <select id="holiday" value={offer.holidayPay ?? ''} aria-describedby="holiday-note" onChange={(e) => set({ holidayPay: (e.target.value || null) as HolidayPay | null })}>
+            <option value="">{t.unknown}</option>
+            {Object.entries(t.holidayPays).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
+        </Field>
+        <Check label={t.probation} checked={offer.probation} onChange={(probation) => set({ probation })} />
+        <Field id="start" label={t.startDate}>
+          <input id="start" type="date" value={offer.startDate} required onChange={(e) => set({ startDate: e.target.value || todayInSeoul() })} />
+        </Field>
+      </section>
+    </>
+  )
+}

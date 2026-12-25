@@ -105,3 +105,16 @@ describe('pay', () => {
     expect(checkPay({ ...offer, probation: true }).key).toBe('payProbation')
   })
 })
+
+describe('messages', () => {
+  it('has text for every verdict the rules can return', async () => {
+    const { en } = await import('./text')
+    const source = (await import('./rules.ts?raw')).default
+    const keys = [...source.matchAll(/'((?:job|hours|pay)[A-Z]\w+)'/g)].map((m) => m[1]).filter((k) => k !== 'hoursLaw')
+    expect(keys.length).toBeGreaterThan(20)
+    expect(keys.filter((k) => !en.verdicts[k])).toEqual([])
+    for (const job of ['delivery', 'construction', 'nightlife', 'sales', 'tutoring', 'teaching', 'warehouse']) {
+      expect(en.verdicts[`job_${job}`]).toBeTruthy()
+    }
+  })
+})
