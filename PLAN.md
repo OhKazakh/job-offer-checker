@@ -15,9 +15,10 @@ How it works: rules in the browser read the ad, then the student sees and can co
 1. A ready Korean message asking the employer about whatever is missing or wrong.
 2. English and Russian.
 3. Reading screenshots on the phone (added Dec 25). In 80 test screenshots made from 20 real ads, no detail came out wrong; about 2% were left blank to fill in.
+4. Scam warnings, a monthly pay estimate and the permit steps (added Dec 26). No false scam alarms in the same 20 ads.
 
 ## Left out
-Kazakh, accounts, database, job listings, AI chat, permit filing, contract review, tax, night and overtime pay, other visas, GradBuddy.
+Kazakh, accounts, database, job listings, opening job links (browsers block reading other sites), CV check, AI chat, permit filing, contract review, tax, night and overtime pay, other visas, GradBuddy.
 
 ## Build
 Vite, React and TypeScript. Static site, no server, so it is free to host and the pasted ad never leaves the phone. Vitest for the rules.
@@ -30,6 +31,9 @@ Vite, React and TypeScript. Static site, no server, so it is free to host and th
 | Minimum wage 10,320 won in 2026, 10,700 won from Jan 1, 2027 | [Labor ministry](https://moel.go.kr/news/enews/report/enewsView.do?news_seq=19744) | Read |
 | Banned job types | [HiKorea manual, Dec 4, 2026](https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1) | Read |
 | Weekly holiday pay at 15+ hours | [Labor Standards Act, Articles 18 and 55](https://www.law.go.kr/법령/근로기준법/제18조) | Read |
+| Scam signs: high pay, asking for money | [Labor ministry, Nov 24, 2025](https://www.moel.go.kr/local/daeguseobu/news/hongbo/view.do?bbs_seq=20251101100) | Read |
+| Scam signs: moving cash, lending accounts, ID copies | [Government briefing, 2022](https://www.korea.kr/news/policyNewsView.do?newsId=148906430) | Read |
+| Permit steps, documents and terms | HiKorea manual, as above | Read |
 | Lower training pay | [Minimum Wage Act, Article 5](https://www.law.go.kr/법령/최저임금법/제5조) | Read |
 
 Weekday limits from Study in Korea. "Bonus" means an accredited university, an A average last semester, or TOPIK 5 / KIIP level 5 (HiKorea manual).

@@ -1,6 +1,6 @@
 # Job Offer Checker
 
-Paste a Korean part-time job ad, or a screenshot of one, and see whether a D-2 or D-4 student can take it: the job type, the weekly hours and the pay. Every answer links to its official source. It also writes a Korean message asking the employer about anything the ad leaves open.
+Paste a Korean part-time job ad, or a screenshot of one, and see whether a D-2 or D-4 student can take it: the job type, the weekly hours and the pay. It also warns about common scam signs, compares a month's pay with the legal minimum and lists the work permit steps. Every answer links to its official source. It also writes a Korean message asking the employer about anything the ad leaves open.
 
 Try it: https://ohkazakh.github.io/job-offer-checker/
 
@@ -18,4 +18,4 @@ npm run dev
 npm test
 ```
 
-Rules are in `src/rules.ts`, the ad reader in `src/readAd.ts`, the screenshot reader in `src/screenshot.ts`, the Korean message in `src/message.ts`. Sources and progress are in `PLAN.md`.
+Rules are in `src/rules.ts`, the scam signs in `src/scam.ts`, the ad reader in `src/readAd.ts`, the screenshot reader in `src/screenshot.ts`, the Korean message in `src/message.ts`. Sources and progress are in `PLAN.md`.
