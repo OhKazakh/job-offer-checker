@@ -16,7 +16,7 @@ describe('Russian', () => {
   it('uses the same numbers and is really in Russian', () => {
     for (const [key, english] of flat(en)) {
       expect(slots(russian.get(key)!), key).toEqual(slots(english))
-      expect(russian.get(key), key).toMatch(/[а-яё]/i)
+      if (/[a-z]/i.test(english)) expect(russian.get(key), key).toMatch(/[а-яё]/i)
     }
   })
 })

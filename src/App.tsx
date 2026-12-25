@@ -1,7 +1,8 @@
-import { createContext, use, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, use, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { markAd } from './marks'
 import { employerMessage, fill } from './message'
 import { isOnlyLink, readAd, type Reading } from './readAd'
-import { checkHours, checkJob, checkPay, monthlyPay, type Course, type HolidayPay, type Job, type Offer, type Source, type Status, type Student, type Verdict } from './rules'
+import { checkHours, checkJob, checkPay, freeWeekends, monthlyPay, type Course, type HolidayPay, type Job, type Offer, type Source, type Status, type Student, type Verdict } from './rules'
 import { ru } from './ru'
 import { scamSigns } from './scam'
 import { readScreenshots } from './screenshot'
@@ -12,30 +13,17 @@ const TextContext = createContext(en)
 
 const todayInSeoul = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 
+const won = (n: number) => `₩${n.toLocaleString('en-US')}`
+
 function Sources({ of }: { of: Source[] }) {
   const t = use(TextContext)
   return (
-    <p className="source">
-      {t.sources}{' '}
-      {of.map((s, i) => (
-        <span key={s}>{i > 0 && ', '}<a href={SOURCES[s]} target="_blank" rel="noreferrer">{t.sourceNames[s]}</a></span>
-      ))}
-    </p>
-  )
-}
-
-function Card({ title, verdict, quote }: { title: string; verdict: Verdict; quote?: string }) {
-  const t = use(TextContext)
-  return (
-    <li className={verdict.status}>
-      <h3>
-        {title}
-        <span className="status">{t.status[verdict.status]}</span>
-      </h3>
-      {quote && <p>{t.from} <q lang="ko">{quote}</q></p>}
-      <p>{fill(t.verdicts[verdict.key], verdict.vars)}</p>
-      <Sources of={verdict.sources} />
-    </li>
+    <details>
+      <summary>{t.sources}</summary>
+      <ul className="links">
+        {of.map((s) => <li key={s}><a href={SOURCES[s]} target="_blank" rel="noreferrer">{t.sourceNames[s]}</a></li>)}
+      </ul>
+    </details>
   )
 }
 
@@ -43,34 +31,88 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
   return (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {label}
+      <span>{label}</span>
     </label>
   )
 }
 
-function Field({ id, label, note, error, children }: {
-  id: string; label: string; note?: ReactNode; error?: string; children: ReactNode
+function Pills({ id, label, options, value, error, onChange }: {
+  id: string; label: string; options: [string, string][]; value: string; error?: string; onChange: (v: string) => void
 }) {
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {note && <p className="note" id={`${id}-note`}>{note}</p>}
+    <fieldset className="pills" aria-describedby={error && `${id}-error`}>
+      <legend>{label}</legend>
+      <div>
+        {options.map(([key, name], i) => (
+          <label key={key}>
+            <input type="radio" id={i ? undefined : id} name={id} value={key} checked={value === key} onChange={() => onChange(key)} />
+            <span>{name}</span>
+          </label>
+        ))}
+      </div>
       {error && <p className="error" id={`${id}-error`}>{error}</p>}
+    </fieldset>
+  )
+}
+
+/** A number you can type or drag. The mark shows where the rule starts to bite. */
+function Ruler({ id, label, value, max, from = 0, to, step, mark, bad, sign, onChange }: {
+  id: string; label: string; value: number | null; max: number; from?: number; to: number; step: number
+  mark?: { at: number; label: string }; bad: 'above' | 'below'; sign?: string; onChange: (v: number | null) => void
+}) {
+  const t = use(TextContext)
+  const share = (n: number) => Math.min(1, Math.max(0, (n - from) / (to - from)))
+  const wrong = value !== null && mark && (bad === 'above' ? value > mark.at : value < mark.at)
+  return (
+    <div className={wrong ? 'ruler wrong' : 'ruler'}>
+      <div className="amount">
+        <label htmlFor={id}>{label}</label>
+        <span className="number">
+          {sign}
+          <input
+            id={id} type="number" inputMode="decimal" min={0} max={max} step="any" value={value ?? ''} placeholder="?"
+            aria-describedby={value === null ? `${id}-none` : undefined}
+            onChange={(e) => {
+              const n = e.target.valueAsNumber
+              onChange(n >= 0 && n <= max ? n : null)
+            }}
+          />
+        </span>
+      </div>
+      <div className={`track ${bad}`} style={{ '--at': share(value ?? from), '--mark': mark && share(mark.at) } as CSSProperties}>
+        <span className="ticks" />
+        {mark && <><span className="zone" /><span className="mark"><b className={share(mark.at) > 0.5 ? 'left' : ''}>{mark.label}</b></span></>}
+        {value !== null && <span className="needle" />}
+        <input
+          type="range" aria-label={label} min={from} max={to} step={step} value={value ?? from}
+          aria-valuetext={value === null ? t.notFound : `${sign ?? ''}${value.toLocaleString('en-US')}`}
+          onChange={(e) => onChange(e.target.valueAsNumber)}
+        />
+      </div>
+      {value === null && <p className="note" id={`${id}-none`}>{t.notFound}</p>}
     </div>
   )
 }
 
-function Num({ id, value, max, onChange }: { id: string; value: number | null; max: number; onChange: (v: number | null) => void }) {
-  return (
-    <input
-      id={id} type="number" inputMode="decimal" min={0} max={max} step="any" value={value ?? ''} aria-describedby={`${id}-note`}
-      onChange={(e) => {
-        const n = e.target.valueAsNumber
-        onChange(n >= 0 && n <= max ? n : null)
-      }}
-    />
-  )
+function Count({ to }: { to: number }) {
+  const [shown, setShown] = useState(0)
+  const now = useRef(0)
+  useEffect(() => {
+    const start = performance.now()
+    const from = now.current
+    const still = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0
+    const tick = (time: number) => {
+      const share = still ? 1 : Math.min(1, Math.max(0, (time - start) / 600))
+      now.current = Math.round(from + (to - from) * (1 - (1 - share) ** 3))
+      setShown(now.current)
+      if (share < 1) frame = requestAnimationFrame(tick)
+    }
+    if (still) tick(start)
+    else frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [to])
+  return <><span aria-hidden="true">{won(shown)}</span><span className="hidden">{won(to)}</span></>
 }
 
 export function App() {
@@ -177,52 +219,39 @@ export function App() {
 
       <form onSubmit={submit} noValidate>
         <div>
-        <h2><label htmlFor="ad">{t.ad}</label></h2>
-        <p className="note" id="ad-hint">{t.adHint}</p>
-        <div className="actions">
-          <button type="button" className="plain" aria-describedby="shot-note" onClick={() => picker.current?.click()}>{t.shot}</button>
-          <button type="button" className="link" onClick={fillSample}>{t.sample}</button>
-          <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => {
-            readShot([...e.target.files ?? []])
-            e.target.value = ''
-          }} />
-        </div>
-        <p className="note" id="shot-note">{t.shotNote}</p>
-        <p className={shot === 'failed' || shot === 'empty' ? 'error' : 'shot'} role="status">
-          {typeof shot === 'number' ? t.shotStatus.reading : shot && t.shotStatus[shot]}
-        </p>
-        {typeof shot === 'number' && <progress value={shot} aria-label={t.shotStatus.reading} />}
-        <textarea id="ad" lang="ko" rows={6} value={ad} onChange={(e) => changeAd(e.target.value)}
-          aria-invalid={Boolean(errors.ad) || linkOnly} aria-describedby={errors.ad ? 'ad-hint ad-error' : linkOnly ? 'ad-hint ad-link' : 'ad-hint'} />
-        {errors.ad && <p className="error" id="ad-error">{errors.ad}</p>}
-        <p className="error" id="ad-link" role="status">{linkOnly && t.errorLink}</p>
-        <p className="note" role="status">{ad === SAMPLE_AD && !reading && t.sampleFilled}</p>
+          <label className="title" htmlFor="ad">{t.ad}</label>
+          <textarea id="ad" lang="ko" rows={7} value={ad} onChange={(e) => changeAd(e.target.value)}
+            aria-invalid={Boolean(errors.ad) || linkOnly} aria-describedby={errors.ad ? 'ad-error' : linkOnly ? 'ad-link' : undefined} />
+          {errors.ad && <p className="error" id="ad-error">{errors.ad}</p>}
+          <p className="error" id="ad-link" role="status">{linkOnly && t.errorLink}</p>
+          <div className="actions">
+            <button type="button" className="plain" onClick={() => picker.current?.click()}>{t.shot}</button>
+            <button type="button" className="link" onClick={fillSample}>{t.sample}</button>
+            <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => {
+              readShot([...e.target.files ?? []])
+              e.target.value = ''
+            }} />
+          </div>
+          <p className={shot === 'failed' || shot === 'empty' ? 'error' : 'note'} role="status">
+            {typeof shot === 'number' ? t.shotStatus.reading : shot ? t.shotStatus[shot] : ad === SAMPLE_AD && !reading && t.sampleFilled}
+          </p>
+          {typeof shot === 'number' && <progress value={shot} aria-label={t.shotStatus.reading} />}
         </div>
 
         <div>
-        <h2>{t.you}</h2>
-        <Field id="course" label={t.course} error={errors.course}>
-          <select id="course" value={course} onChange={(e) => setCourse(e.target.value as Course | '')} 
-            aria-invalid={Boolean(errors.course)} aria-describedby={errors.course && 'course-error'}>
-            <option value="">{t.choose}</option>
-            {Object.entries(t.courses).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
-          </select>
-        </Field>
-        <Field id="korean" label={t.korean} note={t.koreanNote} error={errors.korean}>
-          <select id="korean" value={korean} onChange={(e) => setKorean(e.target.value)}
-            aria-invalid={Boolean(errors.korean)} aria-describedby={errors.korean ? 'korean-note korean-error' : 'korean-note'}>
-            <option value="">{t.choose}</option>
-            {t.koreanLevels.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
-          </select>
-        </Field>
-        {course === 'language'
-          ? <Check label={t.sixMonths} checked={sixMonths} onChange={setSixMonths} />
-          : <Check label={t.englishTrack} checked={englishTrack} onChange={setEnglishTrack} />}
-        <Check label={t.bonus} checked={bonus} onChange={setBonus} />
-
-        <div className="actions">
+          <Pills id="course" label={t.course} options={Object.entries(t.courses)} value={course} error={errors.course}
+            onChange={(v) => setCourse(v as Course)} />
+          <Pills id="korean" label={t.korean} options={t.koreanLevels.map((name, i) => [String(i + 1), name])} value={korean}
+            error={errors.korean} onChange={setKorean} />
+          <details>
+            <summary>{t.sejong}</summary>
+            <p>{t.sejongNote}</p>
+          </details>
+          {course === 'language'
+            ? <Check label={t.sixMonths} checked={sixMonths} onChange={setSixMonths} />
+            : <Check label={t.englishTrack} checked={englishTrack} onChange={setEnglishTrack} />}
+          <Check label={t.bonus} checked={bonus} onChange={setBonus} />
           <button type="submit">{t.check}</button>
-        </div>
         </div>
       </form>
 
@@ -256,59 +285,67 @@ function Message({ student, verdicts }: { student: Student; verdicts: Record<'jo
       <h2 id="message">{t.message}</h2>
       {!message ? <p>{t.messageNone}</p> : (
         <>
-          <p className="note">{t.messageHint}</p>
           <p className="message" lang="ko">{message.korean}</p>
           <div className="actions">
             <button type="button" onClick={() => copying(message.korean)}>{t.copy}</button>
             <p role="status">{copy?.text === message.korean && (copy.ok ? t.copied : t.copyFailed)}</p>
           </div>
-          <h3>{t.messageMeans}</h3>
-          <p>{t.messageStart}</p>
-          <ul className="means">
-            {message.questions.map((q) => <li key={q.key}>{fill(t.questions[q.key], q.vars)}</li>)}
-          </ul>
+          <details>
+            <summary>{t.messageMeans}</summary>
+            <ul className="means">
+              {message.questions.map((q) => <li key={q.key}>{fill(t.questions[q.key], q.vars)}</li>)}
+            </ul>
+          </details>
         </>
       )}
     </section>
   )
 }
 
-function Money({ offer }: { offer: Offer }) {
-  const t = use(TextContext)
-  const pay = monthlyPay(offer)
-  if (!pay) return null
-  return (
-    <section aria-labelledby="money">
-      <h2 id="money">{t.money}</h2>
-      <dl className="rows money">
-        <div><dt>{t.moneyOffered}</dt><dd>≈ ₩{pay.offered.toLocaleString('en-US')}</dd></div>
-        <div><dt>{t.moneyLegal}</dt><dd>≈ ₩{pay.legal.toLocaleString('en-US')}</dd></div>
-      </dl>
-      {pay.offered < pay.legal && <p className="gap">{fill(t.moneyGap, { gap: pay.legal - pay.offered })}</p>}
-      <p className="note">{t.moneyNote}</p>
-      <Sources of={['minimumWage', 'hoursLaw']} />
-    </section>
-  )
-}
-
 function NextSteps({ student, factory }: { student: Student; factory: boolean }) {
   const t = use(TextContext)
+  const steps = ['contract', 'form', 'documents', 'apply'] as const
+  const [done, setDone] = useState<string[]>([])
   return (
     <section aria-labelledby="next">
       <h2 id="next">{t.next}</h2>
       <p>{t.permit}</p>
+      <progress value={done.length} max={steps.length} aria-label={t.next} />
+      <p className="note" role="status">{fill(t.done, { done: done.length, all: steps.length })}</p>
       <ol className="steps">
-        <li>{t.steps.contract}</li>
-        <li>{t.steps.form}</li>
-        <li>
-          {t.steps.documents}
-          <ul>{[...t.documents, ...(factory ? [t.documentFactory] : [])].map((d) => <li key={d}>{d}</li>)}</ul>
-        </li>
-        <li>{t.steps.apply}</li>
+        {steps.map((step) => (
+          <li key={step}>
+            <Check label={t.steps[step]} checked={done.includes(step)}
+              onChange={(on) => setDone(on ? [...done, step] : done.filter((d) => d !== step))} />
+            {step === 'documents' && (
+              <details>
+                <summary>{t.list}</summary>
+                <ul>{[...t.documents, ...(factory ? [t.documentFactory] : [])].map((d) => <li key={d}>{d}</li>)}</ul>
+              </details>
+            )}
+          </li>
+        ))}
       </ol>
-      <p>{t.permitTerms[student.course === 'language' ? 'language' : 'degree']} {t.steps.change}</p>
-      <Sources of={['manual']} />
-      <p className="source"><a href={PERMIT_URL} target="_blank" rel="noreferrer">{t.permitLink}</a></p>
+      <details>
+        <summary>{t.more}</summary>
+        <p>{t.permitTerms[student.course === 'language' ? 'language' : 'degree']} {t.steps.change}</p>
+        <ul className="links">
+          <li><a href={PERMIT_URL} target="_blank" rel="noreferrer">{t.permitLink}</a></li>
+          <li><a href={SOURCES.manual} target="_blank" rel="noreferrer">{t.sourceNames.manual}</a></li>
+        </ul>
+      </details>
+    </section>
+  )
+}
+
+function Block({ at, verdict, children }: { at: 'job' | 'hours' | 'pay'; verdict: Verdict; children: ReactNode }) {
+  const t = use(TextContext)
+  return (
+    <section id={`at-${at}`} className={`block ${verdict.status}`} aria-labelledby={`${at}-title`}>
+      <h2 id={`${at}-title`}>{t.cards[at]} <span className="status">{t.status[verdict.status]}</span></h2>
+      <p className="answer">{fill(t.verdicts[verdict.key], verdict.vars)}</p>
+      {children}
+      <Sources of={verdict.sources} />
     </section>
   )
 }
@@ -329,61 +366,108 @@ function Results({ heading, ad, reading, offer, setOffer, student }: {
   const overall: Status = all.includes('no') ? 'no' : all.includes('ask') ? 'ask' : 'ok'
   const headline = scam ? 'scam' : overall
   const set = (change: Partial<Offer>) => setOffer({ ...offer, ...change })
-  const quote = (key: keyof Reading['found']) =>
-    reading.found[key] ? <>{t.from} <q lang="ko">{reading.found[key]}</q></> : t.notFound
+  const places = ['job', 'hours', 'pay'] as const
+  const pay = scam || verdicts.job.status === 'no' ? null : monthlyPay(offer)
+
+  const { limit } = verdicts.hours.vars
+  const free = freeWeekends(student)
+  const left = (other: number | null) => {
+    if (!limit) return undefined
+    const at = Math.max(0, limit - (free ? 0 : other ?? 0))
+    return { at, label: fill(t.max, { n: at }) }
+  }
+  const lowest = verdicts.pay.vars.needed ?? verdicts.pay.vars.min
 
   return (
-    <>
-      <section aria-labelledby="overall">
-        <h2 id="overall" ref={heading} tabIndex={-1} className="overall">
-          {t.overall[headline]}
-        </h2>
-        <ul className="rows">
-          {signs.map((s) => <Card key={s.verdict.key} title={t.cards.scam} verdict={s.verdict} quote={s.quote} />)}
-          {!scam && (['job', 'hours', 'pay'] as const).map((k) => <Card key={k} title={t.cards[k]} verdict={verdicts[k]} />)}
-        </ul>
-        <p className="note">{signs.length ? t.scamReport : t.scamNone}</p>
-        {scam && <p className="note">{t.messageScam}</p>}
-        {ad === SAMPLE_AD && <p className="note">{t.sampleNote} {t.courses[student.course]}, {t.koreanLevels[student.korean - 1]}.</p>}
+    <div className="results">
+      <section className={`panel ${overall}`} aria-labelledby="overall">
+        <h2 id="overall" ref={heading} tabIndex={-1}><span key={headline}>{t.overall[headline]}</span></h2>
+        {pay && (
+          <>
+            <p className="figure"><Count to={pay.offered} /></p>
+            <p>{t.money}</p>
+            {pay.offered < pay.legal && <p className="gap">{fill(t.short, { gap: pay.legal - pay.offered })}</p>}
+          </>
+        )}
+        {signs.map((s) => <p key={s.verdict.key} className="sign">{fill(t.verdicts[s.verdict.key], s.verdict.vars)}</p>)}
+        {scam && <p>{t.messageScam}</p>}
+        {signs.length > 0 && <p>{t.scamReport}</p>}
         <p className="hidden" role="status">{t.overall[headline]}</p>
       </section>
+      {signs.length > 0 && <Sources of={[...new Set(signs.flatMap((s) => s.verdict.sources))]} />}
 
-      {!scam && <>
-      {verdicts.job.status !== 'no' && verdicts.hours.status !== 'no' && <Money offer={offer} />}
-      <Message student={student} verdicts={verdicts} />
-      {verdicts.job.status !== 'no' && <NextSteps student={student} factory={offer.job === 'factory'} />}
+      {!scam && (
+        <nav aria-label={t.sections}>
+          {places.map((k) => (
+            <a key={k} href={`#at-${k}`} className={verdicts[k].status}>{t.cards[k]} <span className="status">{t.status[verdicts[k].status]}</span></a>
+          ))}
+        </nav>
+      )}
 
-      <section aria-labelledby="read">
-        <h2 id="read">{t.read}</h2>
-        <p className="note">{Object.keys(reading.found).length ? t.readHint : t.nothingRead}</p>
-        <Field id="job" label={t.job} note={<>{quote('job')}{reading.jobOptions.length > 0 && <><br />{t.several}</>}</>}>
-          <select id="job" value={offer.job ?? ''} aria-describedby="job-note" onChange={(e) => set({ job: (e.target.value || null) as Job | null })}>
-            <option value="">{t.unknown}</option>
-            {Object.entries(t.jobs).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
-          </select>
-        </Field>
-        <Check label={t.agency} checked={offer.agency} onChange={(agency) => set({ agency })} />
-        <Field id="weekday" label={t.weekdayHours} note={<>{quote('hours')}{reading.daysUnknown && <><br />{t.daysUnknown}</>}</>}>
-          <Num id="weekday" value={offer.weekdayHours} max={120} onChange={(weekdayHours) => set({ weekdayHours })} />
-        </Field>
-        <Field id="weekend" label={t.weekendHours} note={quote('hours')}>
-          <Num id="weekend" value={offer.weekendHours} max={48} onChange={(weekendHours) => set({ weekendHours })} />
-        </Field>
-        <Field id="wage" label={t.wage} note={quote('wage')}>
-          <Num id="wage" value={offer.wage} max={1000000} onChange={(wage) => set({ wage })} />
-        </Field>
-        <Field id="holiday" label={t.holidayPay} note={quote('holidayPay')}>
-          <select id="holiday" value={offer.holidayPay ?? ''} aria-describedby="holiday-note" onChange={(e) => set({ holidayPay: (e.target.value || null) as HolidayPay | null })}>
-            <option value="">{t.unknown}</option>
-            {Object.entries(t.holidayPays).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
-          </select>
-        </Field>
-        <Check label={t.probation} checked={offer.probation} onChange={(probation) => set({ probation })} />
-        <Field id="start" label={t.startDate}>
-          <input id="start" type="date" value={offer.startDate} required onChange={(e) => set({ startDate: e.target.value || todayInSeoul() })} />
-        </Field>
-      </section>
-      </>}
-    </>
+      <div className="split">
+        <div className="paper" lang="ko">
+          {markAd(ad, reading.found, signs.map((s) => s.quote)).map(({ text, at }, i) => {
+            const style = { '--i': i } as CSSProperties
+            if (!at) return text
+            if (at === 'scam') return <mark key={i} className="no" style={style}>{text}</mark>
+            return scam ? text : <a key={i} href={`#at-${at}`} className={verdicts[at].status} style={style}>{text}</a>
+          })}
+        </div>
+
+        {!scam && (
+          <div>
+            {!Object.keys(reading.found).length && <p>{t.nothingRead}</p>}
+            <Block at="job" verdict={verdicts.job}>
+              <label htmlFor="job">{t.job}</label>
+              <select id="job" value={offer.job ?? ''} onChange={(e) => set({ job: (e.target.value || null) as Job | null })}>
+                <option value="">{t.unknown}</option>
+                {Object.entries(t.jobs).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+              </select>
+              {reading.jobOptions.length > 0 && <p className="note">{t.several}</p>}
+              <Check label={t.agency} checked={offer.agency} onChange={(agency) => set({ agency })} />
+            </Block>
+
+            <Block at="hours" verdict={verdicts.hours}>
+              <Ruler id="weekday" label={t.weekdayHours} value={offer.weekdayHours} max={120} to={50} step={1} bad="above"
+                mark={left(offer.weekendHours)} onChange={(weekdayHours) => set({ weekdayHours })} />
+              <Ruler id="weekend" label={t.weekendHours} value={offer.weekendHours} max={48} to={24} step={1} bad="above"
+                mark={free ? undefined : left(offer.weekdayHours)} onChange={(weekendHours) => set({ weekendHours })} />
+              {reading.daysUnknown && <p className="note">{t.daysUnknown}</p>}
+            </Block>
+
+            <Block at="pay" verdict={verdicts.pay}>
+              <Ruler id="wage" label={t.wage} value={offer.wage} max={1000000} from={8000} to={16000} step={50} bad="below" sign="₩"
+                mark={{ at: lowest, label: fill(t.min, { n: lowest }) }} onChange={(wage) => set({ wage })} />
+              <Pills id="holiday" label={t.holidayPay} options={[...Object.entries(t.holidayPays), ['', t.unknown]]} value={offer.holidayPay ?? ''}
+                onChange={(v) => set({ holidayPay: (v || null) as HolidayPay | null })} />
+              {pay && (
+                <dl className="bars">
+                  {([['offered', t.moneyOffered], ['legal', t.moneyLegal]] as const).map(([k, name]) => (
+                    <div key={k} className={k} style={{ '--share': pay[k] / Math.max(pay.offered, pay.legal) } as CSSProperties}>
+                      <dt>{name}</dt><dd>{won(pay[k])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <details>
+                <summary>{t.more}</summary>
+                <Check label={t.probation} checked={offer.probation} onChange={(probation) => set({ probation })} />
+                <label htmlFor="start">{t.startDate}</label>
+                <input id="start" type="date" value={offer.startDate} required onChange={(e) => set({ startDate: e.target.value || todayInSeoul() })} />
+                <p className="note">{t.moneyNote}</p>
+              </details>
+            </Block>
+          </div>
+        )}
+      </div>
+
+      {!scam && (
+        <div className="after">
+          <Message student={student} verdicts={verdicts} />
+          {verdicts.job.status !== 'no' && <NextSteps student={student} factory={offer.job === 'factory'} />}
+        </div>
+      )}
+      {!signs.length && <p className="note">{t.scamNone}</p>}
+    </div>
   )
 }

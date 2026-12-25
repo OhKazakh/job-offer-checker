@@ -18,4 +18,4 @@ npm run dev
 npm test
 ```
 
-Rules are in `src/rules.ts`, the scam signs in `src/scam.ts`, the ad reader in `src/readAd.ts`, the screenshot reader in `src/screenshot.ts`, the Korean message in `src/message.ts`. Sources and progress are in `PLAN.md`.
+Rules are in `src/rules.ts`, the scam signs in `src/scam.ts`, the ad reader in `src/readAd.ts`, the screenshot reader in `src/screenshot.ts`, the marked-up ad in `src/marks.ts`, the Korean message in `src/message.ts`. Sources and progress are in `PLAN.md`.

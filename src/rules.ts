@@ -50,6 +50,9 @@ const verdict = (status: Status, key: string, sources: Source[], vars: Record<st
 const meetsLevel = (s: Student) =>
   s.korean >= LIMITS[s.course].level || (s.englishTrack && s.course !== 'language')
 
+/** Weekend hours do not count once a degree student meets the language level. */
+export const freeWeekends = (s: Student) => s.course !== 'language' && meetsLevel(s)
+
 export function weekdayLimit(s: Student): number {
   const row = LIMITS[s.course]
   if (!meetsLevel(s)) return row.low
@@ -84,14 +87,14 @@ export function checkHours(s: Student, o: Offer): Verdict {
   if (s.course === 'language' && !s.sixMonths) return verdict('no', 'hoursTooEarly', sources)
 
   const limit = weekdayLimit(s)
-  const freeWeekends = s.course !== 'language' && meetsLevel(s)
-  const known = (o.weekdayHours ?? 0) + (freeWeekends ? 0 : o.weekendHours ?? 0)
-  const missing = o.weekdayHours === null || (!freeWeekends && o.weekendHours === null)
+  const free = freeWeekends(s)
+  const known = (o.weekdayHours ?? 0) + (free ? 0 : o.weekendHours ?? 0)
+  const missing = o.weekdayHours === null || (!free && o.weekendHours === null)
   const vars = { hours: known, limit }
 
-  if (known > limit) return verdict('no', freeWeekends ? 'hoursOverWeekday' : 'hoursOver', sources, vars)
+  if (known > limit) return verdict('no', free ? 'hoursOverWeekday' : 'hoursOver', sources, vars)
   if (missing) return verdict('ask', 'hoursMissing', sources, vars)
-  return verdict('ok', freeWeekends ? 'hoursOkWeekday' : 'hoursOk', sources, vars)
+  return verdict('ok', free ? 'hoursOkWeekday' : 'hoursOk', sources, vars)
 }
 
 /** One paid day off a week from 15 hours, in proportion to a 40-hour week and at most 8 hours. */
