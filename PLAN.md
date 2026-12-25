@@ -44,7 +44,7 @@ Weekday limits from Study in Korea. "Bonus" means an accredited university, an A
 If a rule cannot be confirmed in an official source, the app says "ask 1345" (the immigration hotline).
 
 ## Day by day
-Done early on Dec 25: rule checks, repo, rules, ad reader and phone screen.
+Done early on Dec 25: rule checks, repo, rules, ad reader, phone screen and the Korean message (its wording still needs a Korean speaker to read it).
 
 Ad reader on 20 real ads (10 from KOWORK, 10 from Work24; the correct readings were written before the first run):
 

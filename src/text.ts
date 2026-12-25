@@ -1,3 +1,4 @@
+import type { Question } from './message'
 import type { Course, HolidayPay, Job, Source, Status } from './rules'
 
 export const SAMPLE_AD = `[치킨집 홀서빙 알바 모집]
@@ -94,6 +95,32 @@ export const en = {
   startDate: 'First day of work',
   sources: 'Source:',
   footer: 'This is a guide, not legal advice. Rules can differ for regional pilot visas and thesis-stage students. To be sure, call 1345, the immigration helpline.',
+
+  message: 'Message to the employer',
+  messageHint: 'Korean text you can send. It changes when you fix the details below.',
+  messageMeans: 'What it says',
+  messageStart: 'You saw the ad, you are a student on a D-2 or D-4 visa, and you have something to check before you apply.',
+  messageNone: 'We wrote no message, because the employer cannot make this job allowed for you right now.',
+  copy: 'Copy message',
+  copied: 'Copied',
+  copyFailed: 'Could not copy. Select the Korean text and copy it yourself.',
+  questions: {
+    duties: 'What exactly would I do?',
+    directContract: 'Would I sign the contract directly with the business where I work, not through an agency or subcontractor?',
+    schedule: 'Which days and times would I work, and how many hours a week? My visa allows up to {limit} hours a week during the semester.',
+    scheduleOnly: 'Which days and times would I work, and how many hours a week?',
+    fewerHours: 'My visa allows up to {limit} hours a week during the semester, weekends included. Can the hours fit that?',
+    fewerWeekdayHours: 'My visa allows up to {limit} hours from Monday to Friday during the semester. Can the hours fit that?',
+    wage: 'How much is the hourly pay?',
+    raiseToMinimum: 'I understand the minimum wage is ₩{min} an hour. Could you check the pay again?',
+    raiseIn2027: 'I understand the minimum wage rises to ₩{min} an hour on January 1, 2027. Will the pay rise then too?',
+    training: 'If there is a training period, how long is it and what is the hourly pay during it?',
+    holidayPay: 'Is weekly holiday pay included in the hourly pay, or paid on top?',
+    holidayPayOwed: 'I understand weekly holiday pay is due from 15 hours a week. Would I get it?',
+    holidayPayTooLow: 'I understand that at {hours} hours a week, pay that includes weekly holiday pay should be at least ₩{needed} an hour. Could you check it again?',
+    factoryForm: 'Factory work also needs a signed compliance form (요건 준수 확인서). Could you fill it in?',
+    permitForm: 'I need a work permit from immigration before I start. Could you fill in the part-time work form (시간제취업 확인서)?',
+  } satisfies Record<Question, string>,
 
   verdicts: {
     jobOk: 'This kind of work is not on the restricted list for students.',

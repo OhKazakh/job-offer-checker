@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { employerMessage, fill } from './message'
 import { readAd, type Reading } from './readAd'
-import { checkHours, checkJob, checkPay, type Course, type HolidayPay, type Job, type Offer, type Status, type Verdict } from './rules'
+import { checkHours, checkJob, checkPay, type Course, type HolidayPay, type Job, type Offer, type Status, type Student, type Verdict } from './rules'
 import { en as t, PERMIT_URL, SAMPLE_AD, SOURCES } from './text'
 
 const todayInSeoul = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
-
-const fill = (message: string, vars: Record<string, number>) =>
-  message.replace(/\{(\w+)\}/g, (_, name) => vars[name].toLocaleString('en-US'))
 
 const Icon = ({ status }: { status: Status }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className="icon">
@@ -151,10 +149,7 @@ export function App() {
       {reading && offer && course && korean && (
         <Results
           heading={heading} reading={reading} offer={offer} setOffer={setOffer}
-          verdicts={(() => {
-            const student = { course, korean: Number(korean), englishTrack, bonus, sixMonths }
-            return { job: checkJob(student, offer), hours: checkHours(student, offer), pay: checkPay(offer) }
-          })()}
+          student={{ course, korean: Number(korean), englishTrack, bonus, sixMonths }}
         />
       )}
       <footer>{t.footer}</footer>
@@ -162,13 +157,48 @@ export function App() {
   )
 }
 
-function Results({ heading, reading, offer, setOffer, verdicts }: {
+function Message({ student, verdicts }: { student: Student; verdicts: Record<'job' | 'hours' | 'pay', Verdict> }) {
+  const message = employerMessage(student, verdicts)
+  const [copy, setCopy] = useState<{ text: string; ok: boolean } | null>(null)
+  const copying = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopy({ text, ok: true })
+    } catch {
+      setCopy({ text, ok: false })
+    }
+  }
+
+  return (
+    <section aria-labelledby="message">
+      <h2 id="message">{t.message}</h2>
+      {!message ? <p>{t.messageNone}</p> : (
+        <>
+          <p className="note">{t.messageHint}</p>
+          <p className="message" lang="ko">{message.korean}</p>
+          <div className="actions">
+            <button type="button" onClick={() => copying(message.korean)}>{t.copy}</button>
+            <p role="status">{copy?.text === message.korean && (copy.ok ? t.copied : t.copyFailed)}</p>
+          </div>
+          <h3>{t.messageMeans}</h3>
+          <p>{t.messageStart}</p>
+          <ul className="means">
+            {message.questions.map((q) => <li key={q.key}>{fill(t.questions[q.key], q.vars)}</li>)}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Results({ heading, reading, offer, setOffer, student }: {
   heading: React.RefObject<HTMLHeadingElement | null>
   reading: Reading
   offer: Offer
   setOffer: (o: Offer) => void
-  verdicts: Record<'job' | 'hours' | 'pay', Verdict>
+  student: Student
 }) {
+  const verdicts = { job: checkJob(student, offer), hours: checkHours(student, offer), pay: checkPay(offer) }
   const all = Object.values(verdicts).map((v) => v.status)
   const overall: Status = all.includes('no') ? 'no' : all.includes('ask') ? 'ask' : 'ok'
   const set = (change: Partial<Offer>) => setOffer({ ...offer, ...change })
@@ -187,6 +217,8 @@ function Results({ heading, reading, offer, setOffer, verdicts }: {
         <p className="permit">{t.permit} <a href={PERMIT_URL} target="_blank" rel="noreferrer">{t.permitLink}</a></p>
         <p className="hidden" role="status">{t.overall[overall]}</p>
       </section>
+
+      <Message student={student} verdicts={verdicts} />
 
       <section aria-labelledby="read">
         <h2 id="read">{t.read}</h2>
