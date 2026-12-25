@@ -50,11 +50,11 @@ Ad reader on 20 real ads (10 from KOWORK, 10 from Work24; the correct readings w
 
 | | Job type | Hourly pay | Weekly hours | Confident mistakes |
 |---|---|---|---|---|
-| First run | 13 | 18 | 10 | 8 |
+| First run | 14 | 18 | 10 | 7 |
 | 10 unseen ads after fixing on the other 10 | 9 of 10 | 10 of 10 | 8 of 10 | 3 |
 | All 20 after fixing the last three as well | 18 | 20 | 20 | 0 |
 
-The other two job types are left for the student to choose. One label was corrected after the first run: a phone shop is "store", since "sales" here means insurance or door to door. These listings are tidier than Albamon or Karrot ads, whose sites do not allow automated reading, so students' own ads in testing are the next check.
+The other two job types are left for the student to choose. Two shop ads (phones, perfume) were first noted as "sales" and corrected to "store", since "sales" here means insurance or door to door; the scores use the corrected notes. These listings are tidier than Albamon or Karrot ads, whose sites do not allow automated reading, so students' own ads in testing are the next check.
 
 | Date | Work | Done when |
 |---|---|---|
