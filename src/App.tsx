@@ -12,12 +12,6 @@ const TextContext = createContext(en)
 
 const todayInSeoul = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 
-const Icon = ({ status }: { status: Status }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="icon">
-    <path d={{ ok: 'M5 13l4 4L19 7', no: 'M6 6l12 12M18 6L6 18', ask: 'M12 5v9M12 18v1' }[status]} />
-  </svg>
-)
-
 function Sources({ of }: { of: Source[] }) {
   const t = use(TextContext)
   return (
@@ -33,10 +27,10 @@ function Sources({ of }: { of: Source[] }) {
 function Card({ title, verdict, quote }: { title: string; verdict: Verdict; quote?: string }) {
   const t = use(TextContext)
   return (
-    <li className={`card ${verdict.status}`}>
+    <li className={verdict.status}>
       <h3>
         {title}
-        <span className="badge"><Icon status={verdict.status} />{t.status[verdict.status]}</span>
+        <span className="status">{t.status[verdict.status]}</span>
       </h3>
       {quote && <p>{t.from} <q lang="ko">{quote}</q></p>}
       <p>{fill(t.verdicts[verdict.key], verdict.vars)}</p>
@@ -146,11 +140,11 @@ export function App() {
     check(ad)
   }
 
-  const showSample = () => {
+  // Only fills the form in, so people read the ad before they see the answer.
+  const fillSample = () => {
     changeAd(SAMPLE_AD)
     setCourse(course || 'bachelor12')
     setKorean(korean || '3')
-    check(SAMPLE_AD)
   }
 
   const check = (text: string) => {
@@ -182,10 +176,12 @@ export function App() {
       </header>
 
       <form onSubmit={submit} noValidate>
+        <div>
         <h2><label htmlFor="ad">{t.ad}</label></h2>
         <p className="note" id="ad-hint">{t.adHint}</p>
         <div className="actions">
           <button type="button" className="plain" aria-describedby="shot-note" onClick={() => picker.current?.click()}>{t.shot}</button>
+          <button type="button" className="link" onClick={fillSample}>{t.sample}</button>
           <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => {
             readShot([...e.target.files ?? []])
             e.target.value = ''
@@ -200,10 +196,10 @@ export function App() {
           aria-invalid={Boolean(errors.ad) || linkOnly} aria-describedby={errors.ad ? 'ad-hint ad-error' : linkOnly ? 'ad-hint ad-link' : 'ad-hint'} />
         {errors.ad && <p className="error" id="ad-error">{errors.ad}</p>}
         <p className="error" id="ad-link" role="status">{linkOnly && t.errorLink}</p>
-        <div className="actions">
-          <button type="button" className="plain" onClick={showSample}>{t.sample}</button>
+        <p className="note" role="status">{ad === SAMPLE_AD && !reading && t.sampleFilled}</p>
         </div>
 
+        <div>
         <h2>{t.you}</h2>
         <Field id="course" label={t.course} error={errors.course}>
           <select id="course" value={course} onChange={(e) => setCourse(e.target.value as Course | '')} 
@@ -226,6 +222,7 @@ export function App() {
 
         <div className="actions">
           <button type="submit">{t.check}</button>
+        </div>
         </div>
       </form>
 
@@ -280,19 +277,12 @@ function Money({ offer }: { offer: Offer }) {
   const t = use(TextContext)
   const pay = monthlyPay(offer)
   if (!pay) return null
-  const most = Math.max(pay.offered, pay.legal)
-  const row = (label: string, won: number, short: boolean) => (
-    <div>
-      <dt>{label}</dt>
-      <dd><strong>≈ ₩{won.toLocaleString('en-US')}</strong><span className={short ? 'bar short' : 'bar'} style={{ width: `${(won / most) * 100}%` }} /></dd>
-    </div>
-  )
   return (
     <section aria-labelledby="money">
       <h2 id="money">{t.money}</h2>
-      <dl className="money">
-        {row(t.moneyOffered, pay.offered, pay.offered < pay.legal)}
-        {row(t.moneyLegal, pay.legal, false)}
+      <dl className="rows money">
+        <div><dt>{t.moneyOffered}</dt><dd>≈ ₩{pay.offered.toLocaleString('en-US')}</dd></div>
+        <div><dt>{t.moneyLegal}</dt><dd>≈ ₩{pay.legal.toLocaleString('en-US')}</dd></div>
       </dl>
       {pay.offered < pay.legal && <p className="gap">{fill(t.moneyGap, { gap: pay.legal - pay.offered })}</p>}
       <p className="note">{t.moneyNote}</p>
@@ -345,10 +335,10 @@ function Results({ heading, ad, reading, offer, setOffer, student }: {
   return (
     <>
       <section aria-labelledby="overall">
-        <h2 id="overall" ref={heading} tabIndex={-1} className={`overall ${overall}`}>
-          <Icon status={overall} />{t.overall[headline]}
+        <h2 id="overall" ref={heading} tabIndex={-1} className="overall">
+          {t.overall[headline]}
         </h2>
-        <ul className="cards">
+        <ul className="rows">
           {signs.map((s) => <Card key={s.verdict.key} title={t.cards.scam} verdict={s.verdict} quote={s.quote} />)}
           {!scam && (['job', 'hours', 'pay'] as const).map((k) => <Card key={k} title={t.cards[k]} verdict={verdicts[k]} />)}
         </ul>
