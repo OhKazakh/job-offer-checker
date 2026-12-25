@@ -44,7 +44,17 @@ Weekday limits from Study in Korea. "Bonus" means an accredited university, an A
 If a rule cannot be confirmed in an official source, the app says "ask 1345" (the immigration hotline).
 
 ## Day by day
-Done early on Dec 25: rule checks, repo, rules, ad reader and phone screen. The reader still needs the 20 real ads.
+Done early on Dec 25: rule checks, repo, rules, ad reader and phone screen.
+
+Ad reader on 20 real ads (10 from KOWORK, 10 from Work24; the correct readings were written before the first run):
+
+| | Job type | Hourly pay | Weekly hours | Confident mistakes |
+|---|---|---|---|---|
+| First run | 13 | 18 | 10 | 8 |
+| 10 unseen ads after fixing on the other 10 | 9 of 10 | 10 of 10 | 8 of 10 | 3 |
+| All 20 after fixing the last three as well | 18 | 20 | 20 | 0 |
+
+The other two job types are left for the student to choose. One label was corrected after the first run: a phone shop is "store", since "sales" here means insurance or door to door. These listings are tidier than Albamon or Karrot ads, whose sites do not allow automated reading, so students' own ads in testing are the next check.
 
 | Date | Work | Done when |
 |---|---|---|
