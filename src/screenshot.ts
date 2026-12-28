@@ -15,11 +15,35 @@ export function tidy(text: string): string {
     .trim()
 }
 
+// The reader merges the two 1s of "11,500원" into "1,500원".
+const LOST_ONE = /(시급\s*[:：]?\s*약?\s*₩?\s*)1 ?[.,]+ ?(\d{3})(?!\d)/g
+
+// No single width catches every font size; these four together missed 1 of 18 test wages.
+const WIDTHS = [1.6, 1.5, 1.8, 1.4]
+
+/** Puts the lost 1 back only when a second read of the stretched image shows it. */
+export function restoreWage(text: string, stretched: string): string {
+  return text.replace(LOST_ONE, (whole, before: string, end: string) =>
+    new RegExp(`(?<!\\d)11[.,]?${end}(?!\\d)`).test(stretched) ? `${before}11,${end}` : whole)
+}
+
+/** Wider digits keep "11" apart. Null when the browser cannot draw an image this large. */
+async function stretch(image: File, width: number): Promise<Blob | null> {
+  const bitmap = await createImageBitmap(image)
+  const canvas = document.createElement('canvas')
+  canvas.width = bitmap.width * width
+  canvas.height = bitmap.height
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  return new Promise((resolve) => canvas.toBlob(resolve))
+}
+
 /** Reads Korean text on the device. The reader itself is served with the app, so nothing is sent anywhere. */
 export async function readScreenshots(images: File[], onProgress: (share: number) => void): Promise<string> {
   const { createWorker, OEM, PSM } = await import('tesseract.js')
   const absolute = (url: string) => new URL(url, location.href).href
   let done = 0
+  let rereading = false
   // Without errorHandler a failed download never settles, so the student would wait forever.
   const worker = await new Promise<Worker>((resolve, reject) => {
     createWorker('kor', OEM.LSTM_ONLY, {
@@ -31,7 +55,7 @@ export async function readScreenshots(images: File[], onProgress: (share: number
       cacheMethod: 'none',
       errorHandler: reject,
       logger: (m) => {
-        if (m.status === 'recognizing text') onProgress((done + m.progress) / images.length)
+        if (m.status === 'recognizing text' && !rereading) onProgress((done + m.progress) / images.length)
       },
     }).then(resolve, reject)
   })
@@ -40,7 +64,21 @@ export async function readScreenshots(images: File[], onProgress: (share: number
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_COLUMN })
     const texts: string[] = []
     for (const image of images) {
-      texts.push((await worker.recognize(image)).data.text)
+      let { text } = (await worker.recognize(image)).data
+      if (text.search(LOST_ONE) >= 0) {
+        rereading = true
+        try {
+          for (const width of WIDTHS) {
+            if (text.search(LOST_ONE) < 0) break
+            const wide = await stretch(image, width)
+            if (wide) text = restoreWage(text, (await worker.recognize(wide)).data.text)
+          }
+        } catch {
+          // The first read still stands; the wage is left for the student to fill in.
+        }
+        rereading = false
+      }
+      texts.push(text)
       done++
     }
     return tidy(texts.join('\n'))
